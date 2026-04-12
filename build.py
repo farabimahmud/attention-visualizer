@@ -1,11 +1,10 @@
-"""Build script for Netlify: generates a fully static site.
+"""Build script: generates a fully static site for GitHub Pages (or any static host).
 
 Produces a dist/ directory containing:
   - index.html (with static asset paths)
   - static/app.js, static/styles.css
   - api/attention/<variant>.json (pre-computed step data)
   - docs/ (screenshots for README)
-  - _redirects (Netlify rewrite rules)
 """
 
 import json
@@ -74,12 +73,9 @@ def main():
     with open(os.path.join(DIST, "index.html"), "w") as f:
         f.write(html)
 
-    # Netlify _redirects: rewrite /api/attention/<variant> → /api/attention/<variant>.json
-    with open(os.path.join(DIST, "_redirects"), "w") as f:
-        f.write("/api/attention/:variant  /api/attention/:variant.json  200\n")
-
     print(f"\n✅ Static site built in {DIST}/ ({len(VISUALIZERS)} variants)")
 
 
 if __name__ == "__main__":
     main()
+

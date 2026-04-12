@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnPrev.disabled = true;
         canvas.innerHTML = '<div class="waiting">Loading architecture...</div>';
         
-        fetch(`/api/attention/${currentVariant}.json`)
+        fetch(`api/attention/${currentVariant}.json`)
             .then(r => r.ok ? r : fetch(`/api/attention/${currentVariant}`))  // fallback for Flask dev
             .then(response => {
                 if (!response.ok) {
