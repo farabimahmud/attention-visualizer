@@ -54,9 +54,11 @@ def main():
     if os.path.exists("docs"):
         shutil.copytree("docs", os.path.join(DIST, "docs"))
 
-    # Generate API JSON files
+    # Generate API JSON files (into both dist/ and repo root api/ for branch-based GitHub Pages)
     api_dir = os.path.join(DIST, "api", "attention")
+    root_api_dir = os.path.join("api", "attention")
     os.makedirs(api_dir, exist_ok=True)
+    os.makedirs(root_api_dir, exist_ok=True)
 
     for variant, cls in VISUALIZERS.items():
         vis = cls()
@@ -70,8 +72,11 @@ def main():
             "ui_bn": UI_TRANSLATIONS,
             "citations": CITATIONS.get(variant, []),
         }
+        payload = json.dumps(data)
         with open(os.path.join(api_dir, f"{variant}.json"), "w") as f:
-            json.dump(data, f)
+            f.write(payload)
+        with open(os.path.join(root_api_dir, f"{variant}.json"), "w") as f:
+            f.write(payload)
         par_count = len(parallelisms["modes"])
         print(f"  ✓ {variant} ({len(steps)} steps + {par_count} parallelisms)")
 
@@ -84,12 +89,16 @@ def main():
 
     with open(os.path.join(DIST, "index.html"), "w") as f:
         f.write(html)
+    with open("index.html", "w") as f:
+        f.write(html)
 
-    # Disable Jekyll processing on GitHub Pages
+    # Disable Jekyll processing on GitHub Pages (prevents README.md fallback)
     with open(os.path.join(DIST, ".nojekyll"), "w") as f:
         f.write("")
+    with open(".nojekyll", "w") as f:
+        f.write("")
 
-    print(f"\n✅ Static site built in {DIST}/ ({len(VISUALIZERS)} variants)")
+    print(f"\n✅ Static site built in {DIST}/ and repo root ({len(VISUALIZERS)} variants)")
 
 
 if __name__ == "__main__":
