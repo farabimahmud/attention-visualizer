@@ -26,11 +26,12 @@ The visualizer covers **10 attention variants** organized by category:
 ## Features
 
 - **Step-by-step walkthrough** — click through each operation (embedding → projection → scores → softmax → context → output)
-- **Real matrix values** — deterministic numerical outputs so you can verify the math by hand
+- **Distributed Parallelism Visualizer (all 10 attentions)** — toggle between **Single GPU**, **TP** (Tensor Parallel), **CP** (Context Parallel — Ring / Zig-Zag Causal / Halo / Latent Ring / Prefix Scan), **KVCP** (KV-Cache Context Parallel — Decode Split-KV / FlashDecoding / Helix), **PP** (Pipeline Parallel + 1F1B schedule), **EP** (Expert Parallel + DP-Attention MoE), **DP / FSDP** (ZeRO-3), and an interactive **Compare All** matrix
+- **Real matrix values** — deterministic numerical outputs so you can verify both single-GPU and sharded multi-GPU math by hand (e.g., TP partial sums, KVCP online-softmax LSE merges)
 - **LaTeX formulas** — MathJax-rendered equations for every step
-- **Complexity metrics** — per-step memory, FLOPs, and KV cache size with both concrete values and parametric Big-O expressions
+- **Complexity & communication metrics** — per-step and per-GPU memory, FLOPs, KV cache, and collective communication volume
 - **Keyboard navigation** — use `←` / `→` arrow keys or `Space` to step through
-- **Architecture comparison** — switch variants instantly to see how the same input flows through different attention mechanisms
+- **Architecture comparison** — switch variants or parallelisms instantly while preserving your active parallelism mode
 
 <p align="center">
   <img src="docs/screenshot_causal_mask.png" width="45%" alt="Causal masking step showing -∞ in upper triangle">
@@ -77,7 +78,8 @@ attention-visualizer/
 │   ├── windowed.py         # Windowed / local attention
 │   ├── flash.py            # Flash Attention (tiled SRAM)
 │   ├── deepseek_mla.py     # DeepSeek Multi-head Latent Attention
-│   └── delta_net.py        # DeltaNet / KDA (linear recurrent)
+│   ├── delta_net.py        # DeltaNet / KDA (linear recurrent)
+│   └── parallelism.py      # TP/CP/KVCP/PP/EP/DP-FSDP step generators & overview
 └── docs/
     └── *.png               # Screenshots for README
 ```

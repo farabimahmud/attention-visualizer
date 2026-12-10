@@ -1,93 +1,147 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Interactive step-by-step visualizer for attention mechanisms: MHA, MQA, GQA, Flash Attention, DeepSeek MLA, DeltaNet and more.">
-    <title>Attention Mechanism Visualizer</title>
+    <meta name="description"
+        content="Interactive step-by-step visualizer for attention mechanisms and distributed parallelisms (TP, CP, KVCP, PP, EP, DP/FSDP): MHA, MQA, GQA, Flash Attention, DeepSeek MLA, DeltaNet and more.">
+    <title>Attention Mechanism & Parallelism Visualizer</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
 </head>
+
 <body>
+    <div class="header-row">
+        <div class="header-title-group">
+            <h1 data-i18n="title">Attention Visualizer</h1>
+            <span class="header-subtitle">Single GPU · TP · CP · KVCP · PP · EP · DP/FSDP</span>
+        </div>
+        <button id="lang-toggle" class="lang-toggle" title="Switch language">
+            <span class="lang-label">বাংলা</span>
+        </button>
+    </div>
+
     <div class="container">
-        <!-- Left Sidebar for Step info -->
         <aside class="sidebar left-sidebar">
-            <h1>Attention Visualizer</h1>
             <div id="step-description">
-                <h2>Step <span id="step-num">0</span><span id="step-total"></span>: <span id="step-title">Initialization</span></h2>
+                <h2>Step <span id="step-num">0</span><span id="step-total"></span>: <span
+                        id="step-title">Initialization</span></h2>
                 <p id="step-text">Loading...</p>
                 <div id="step-rationale-block" class="rationale-block">
-                    <strong class="rationale-label">Rationale:</strong> <span id="step-rationale"></span>
+                    <strong class="rationale-label" data-i18n="rationale_label">Rationale:</strong> <span
+                        id="step-rationale"></span>
                 </div>
                 <div class="formula math" id="step-formula">
                     $$\text{Loading...}$$
                 </div>
             </div>
-            
+
             <!-- Metrics Dashboard -->
             <div id="metrics-panel" class="metrics-panel">
                 <div class="metric-box">
-                    <strong class="metric-label">Step Mem.</strong>
+                    <strong class="metric-label" data-i18n="step_mem">Step Mem.</strong>
                     <div class="metric-value-group">
                         <div id="metric-step-mem-val" class="metric-val">0 element(s)</div>
                         <div id="metric-step-mem-eq" class="metric-eq math">$$O(1)$$</div>
                     </div>
                 </div>
                 <div class="metric-box">
-                    <strong class="metric-label">Step FLOPs</strong>
+                    <strong class="metric-label" data-i18n="step_flops">Step FLOPs</strong>
                     <div class="metric-value-group">
                         <div id="metric-step-flops-val" class="metric-val">0 op(s)</div>
                         <div id="metric-step-flops-eq" class="metric-eq math">$$O(1)$$</div>
                     </div>
                 </div>
-                <div class="metric-box metric-box-last">
-                    <strong class="metric-label">Step Cache</strong>
+                <div class="metric-box" id="metric-kv-box">
+                    <strong class="metric-label" data-i18n="step_cache">Step Cache</strong>
                     <div class="metric-value-group">
                         <div id="metric-step-kv-val" class="metric-val">0 element(s)</div>
                         <div id="metric-step-kv-eq" class="metric-eq math">$$O(1)$$</div>
                     </div>
                 </div>
+                <div class="metric-box metric-box-last metric-comm-box" id="metric-comm-box" style="display: none;">
+                    <strong class="metric-label" data-i18n="step_comm">Comm.</strong>
+                    <div class="metric-value-group">
+                        <div id="metric-step-comm-val" class="metric-val">None</div>
+                        <div id="metric-step-comm-eq" class="metric-eq math">$$O(0)$$</div>
+                    </div>
+                </div>
             </div>
 
             <div class="controls">
-                <button id="btn-prev" disabled>Previous</button>
-                <button id="btn-next">Next</button>
+                <button id="btn-prev" disabled data-i18n="previous">Previous</button>
+                <button id="btn-next" data-i18n="next">Next</button>
             </div>
         </aside>
 
-        <!-- Main canvas for matrices -->
-        <main class="matrix-canvas" id="canvas">
-            <div class="waiting">Click Next to begin the simulation...</div>
-        </main>
+        <!-- Center pane: Parallelism bar + Matrix Canvas -->
+        <div class="center-pane">
+            <div class="parallelism-bar" id="parallelism-bar" role="tablist" aria-label="Parallelism strategy">
+                <span class="parallelism-bar-label" data-i18n="parallelism_label">Parallelism:</span>
+                <div class="parallelism-pills">
+                    <button class="par-pill active" data-parallelism="single" data-i18n="par_single"
+                        title="Single GPU unsharded baseline">Single GPU</button>
+                    <button class="par-pill" data-parallelism="tp" data-i18n="par_tp"
+                        title="Tensor Parallelism — Megatron-LM head & weight sharding">TP</button>
+                    <button class="par-pill" data-parallelism="cp" data-i18n="par_cp"
+                        title="Context Parallelism — Ring Attention / Halo / Latent Ring / Prefix Scan">CP</button>
+                    <button class="par-pill" data-parallelism="kvcp" data-i18n="par_kvcp"
+                        title="KV-Cache Context Parallelism — Decode Split-KV / FlashDecoding / Helix">KVCP</button>
+                    <button class="par-pill" data-parallelism="pp" data-i18n="par_pp"
+                        title="Pipeline Parallelism — Vertical layer staging & 1F1B schedule">PP</button>
+                    <button class="par-pill" data-parallelism="ep" data-i18n="par_ep"
+                        title="Expert Parallelism + DP-Attention (MoE Transformer layer)">EP</button>
+                    <button class="par-pill" data-parallelism="dp_fsdp" data-i18n="par_dp_fsdp"
+                        title="Data Parallelism & FSDP / ZeRO-3 (Batch + Weight sharding)">DP / FSDP</button>
+                    <button class="par-pill par-pill-compare" data-parallelism="compare" data-i18n="par_compare"
+                        title="Compare all parallelism strategies side-by-side for this attention">Compare All</button>
+                </div>
+            </div>
+
+            <main class="matrix-canvas" id="canvas">
+                <div class="waiting">Click Next to begin the simulation...</div>
+            </main>
+        </div>
 
         <!-- Right Sidebar for Variants -->
         <aside class="sidebar right-sidebar">
             <div class="variants">
-                <h4>1. Context Types</h4>
-                <button class="active" data-variant="self_bidirectional">Bidirectional Self</button>
-                <button data-variant="self_causal">Causal Masked</button>
-                <button data-variant="cross">Cross Attention</button>
+                <h4 data-i18n="cat_1">1. Context Types</h4>
+                <button class="active" data-variant="self_bidirectional" data-i18n="var_bidirectional">Bidirectional
+                    Self</button>
+                <button data-variant="self_causal" data-i18n="var_causal">Causal Masked</button>
+                <button data-variant="cross" data-i18n="var_cross">Cross Attention</button>
 
-                <h4>2. Architectures (SotA)</h4>
-                <button data-variant="multi_head">Multi-Head (MHA)</button>
-                <button data-variant="multi_query">Multi-Query (MQA)</button>
-                <button data-variant="grouped_query">Grouped-Query (GQA)</button>
+                <h4 data-i18n="cat_2">2. Architectures (SotA)</h4>
+                <button data-variant="multi_head" data-i18n="var_mha">Multi-Head (MHA)</button>
+                <button data-variant="multi_query" data-i18n="var_mqa">Multi-Query (MQA)</button>
+                <button data-variant="grouped_query" data-i18n="var_gqa">Grouped-Query (GQA)</button>
 
-                <h4>3. Efficient Constraints</h4>
-                <button data-variant="windowed">Windowed (Local)</button>
-                
-                <h4>4. Hardware Mechanics</h4>
-                <button data-variant="flash_attention">Flash Attention</button>
+                <h4 data-i18n="cat_3">3. Efficient Constraints</h4>
+                <button data-variant="windowed" data-i18n="var_windowed">Windowed (Local)</button>
 
-                <h4>5. Bleeding Edge / Linear</h4>
-                <button data-variant="deepseek_mla">DeepSeek MLA</button>
-                <button data-variant="delta_net">DeltaNet (KDA)</button>
+                <h4 data-i18n="cat_4">4. Hardware Mechanics</h4>
+                <button data-variant="flash_attention" data-i18n="var_flash">Flash Attention</button>
+
+                <h4 data-i18n="cat_5">5. Bleeding Edge / Linear</h4>
+                <button data-variant="deepseek_mla" data-i18n="var_mla">DeepSeek MLA</button>
+                <button data-variant="delta_net" data-i18n="var_delta">DeltaNet (KDA)</button>
+            </div>
+
+            <!-- Paper citations -->
+            <div id="citations-panel" class="citations-panel">
+                <h4 data-i18n="references">📄 References</h4>
+                <div id="citations-list"></div>
             </div>
         </aside>
     </div>
 
-    <!-- MathJax for nice formulas (polyfill.io removed — security risk, not needed for modern browsers) -->
+    <!-- MathJax for nice formulas -->
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
+
 </html>

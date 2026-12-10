@@ -1,6 +1,8 @@
 import os
 from flask import Flask, jsonify, render_template
 
+from visualizers.i18n import merge_translations, UI_TRANSLATIONS, CITATIONS
+from visualizers.parallelism import generate_parallelisms
 from visualizers import (
     BidirectionalSelfAttention,
     CausalSelfAttention,
@@ -43,7 +45,16 @@ def get_attention(variant):
         }), 404
 
     vis = cls()
-    return jsonify({"steps": vis.generate_steps()})
+    steps = merge_translations(variant, vis.generate_steps())
+    parallelisms = generate_parallelisms(variant)
+    return jsonify({
+        "steps": steps,
+        "parallelisms": parallelisms["modes"],
+        "parallelism_overview": parallelisms["overview"],
+        "parallelism_citations": parallelisms["citations"],
+        "ui_bn": UI_TRANSLATIONS,
+        "citations": CITATIONS.get(variant, []),
+    })
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
