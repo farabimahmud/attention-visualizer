@@ -85,6 +85,10 @@ def main():
     with open(os.path.join(DIST, "index.html"), "w") as f:
         f.write(html)
 
+    # Disable Jekyll processing on GitHub Pages
+    with open(os.path.join(DIST, ".nojekyll"), "w") as f:
+        f.write("")
+
     print(f"\n✅ Static site built in {DIST}/ ({len(VISUALIZERS)} variants)")
 
 
